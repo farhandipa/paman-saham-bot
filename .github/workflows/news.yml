@@ -1,0 +1,47 @@
+name: Paman Saham News
+
+on:
+  # Pemicu utama: cron-job.org memanggil workflow_dispatch tiap 10 menit (tepat waktu).
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Abaikan jam pasar (tes)"
+        type: boolean
+        default: false
+  # Cadangan: jadwal GitHub (bisa telat). 01:30-09:00 UTC = 09:30-17:00 WITA, Senin-Jumat.
+  schedule:
+    - cron: "*/10 1-9 * * 1-5"
+
+concurrency:
+  group: paman-saham
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Pulihkan daftar berita yang sudah dikirim
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: sent-${{ github.run_id }}
+          restore-keys: sent-
+      - name: Jalankan bot
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
+        run: python -m bot.main ${{ inputs.force && '--force' || '' }}
+      - name: Simpan daftar berita yang sudah dikirim
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: sent-${{ github.run_id }}

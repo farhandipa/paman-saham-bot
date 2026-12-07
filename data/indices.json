@@ -1,0 +1,13 @@
+{
+  "_catatan": "Opsional. Isi daftar konstituen indeks dari idx.co.id (Data Pasar > Indeks). Bila ticker ada di sini, nama indeksnya muncul di pesan Discord.",
+  "indices": {
+    "LQ45": [],
+    "IDX30": [],
+    "IDX80": [],
+    "IDX SMC Liquid": [],
+    "IDX High Dividend 20": [],
+    "IDX BUMN20": [],
+    "JII": [],
+    "KOMPAS100": []
+  }
+}
