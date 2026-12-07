@@ -8,6 +8,10 @@ on:
         description: "Abaikan jam pasar (tes)"
         type: boolean
         default: false
+      max_news:
+        description: "Batas berita untuk run ini (kosong = 25)"
+        type: string
+        default: ""
   # Cadangan: jadwal GitHub (bisa telat). 01:30-09:00 UTC = 09:30-17:00 WITA, Senin-Jumat.
   schedule:
     - cron: "*/10 1-9 * * 1-5"
@@ -38,6 +42,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
+          MAX_NEWS_PER_RUN: ${{ inputs.max_news || vars.MAX_NEWS_PER_RUN || '25' }}
         run: python -m bot.main ${{ inputs.force && '--force' || '' }}
       - name: Simpan daftar berita yang sudah dikirim
         if: always()
