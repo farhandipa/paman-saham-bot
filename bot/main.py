@@ -71,6 +71,9 @@ def run(force: bool, dry_run: bool) -> int:
         return 0
     if dry_run:
         config.DISCORD_WEBHOOK_URL = ""
+    elif not config.DISCORD_WEBHOOK_URL and not force:
+        log.warning("DISCORD_WEBHOOK_URL belum diisi: run dilewati")
+        return 0
 
     state = load_state()
     items = [it for it in news.fetch_all() if it["id"] not in state["seen"]]
@@ -97,7 +100,8 @@ def run(force: bool, dry_run: bool) -> int:
         it["market"] = market.confirm(it["ai"]["ticker"])
         if discord_send.send(discord_send.format_message(it, index_map.get(it["ai"]["ticker"]))):
             sent += 1
-    save_state(state)
+    if config.DISCORD_WEBHOOK_URL:  # tes tanpa Discord tidak menandai berita sebagai terkirim
+        save_state(state)
     log.info("Selesai: %d dianalisis, %d positif dikirim", len(analyzed), sent)
     return 0
 
