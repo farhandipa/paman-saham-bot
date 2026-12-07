@@ -54,6 +54,8 @@ def fetch_all() -> list[dict]:
             media = source
             if e.get("source") and e.source.get("title"):
                 media = e.source.title
+                if title.endswith(" - " + media):
+                    title = title[: -len(media) - 3].strip()
             items.append({
                 "id": nid,
                 "title": title,
