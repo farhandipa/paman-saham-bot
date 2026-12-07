@@ -40,24 +40,31 @@ BERITA:
 
 
 def _call_gemini(prompt: str) -> list[dict]:
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
+    """Coba model utama, lalu model cadangan bila sibuk (503) atau kuota habis (429)."""
+    models = [config.GEMINI_MODEL] + [m for m in config.GEMINI_FALLBACK_MODELS if m != config.GEMINI_MODEL]
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
     }
-    for attempt in range(3):
-        r = requests.post(url, json=body, timeout=90,
-                          headers={"x-goog-api-key": config.GEMINI_API_KEY})
-        if r.status_code == 429 or r.status_code >= 500:
-            wait = 20 * (attempt + 1)
-            log.warning("Gemini %s, coba lagi dalam %ss", r.status_code, wait)
-            time.sleep(wait)
-            continue
-        r.raise_for_status()
-        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        data = json.loads(text)
-        return data if isinstance(data, list) else data.get("items", [])
-    raise RuntimeError("Gemini gagal setelah 3 percobaan")
+    last = ""
+    for model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(2):
+            r = requests.post(url, json=body, timeout=90,
+                              headers={"x-goog-api-key": config.GEMINI_API_KEY})
+            if r.ok:
+                text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                data = json.loads(text)
+                if model != config.GEMINI_MODEL:
+                    log.info("Memakai model cadangan %s", model)
+                return data if isinstance(data, list) else data.get("items", [])
+            last = f"{model} {r.status_code}: {r.text[:300]}"
+            log.warning("Gemini %s", last)
+            if r.status_code in (429, 500, 502, 503, 504) and attempt == 0:
+                time.sleep(15)
+                continue
+            break  # coba model berikutnya
+    raise RuntimeError(f"Semua model Gemini gagal. Terakhir: {last}")
 
 
 def analyze_batch(items: list[dict]) -> list[dict]:
