@@ -75,10 +75,14 @@ def analyze_batch(items: list[dict]) -> list[dict]:
 
     results = []
     calls = 0
+    deadline = time.time() + config.AI_TIME_BUDGET_SEC
     for start in range(0, len(items), config.AI_BATCH_SIZE):
         if calls >= config.AI_MAX_CALLS:
             log.info("Batas %d panggilan AI per run tercapai; sisa berita dianalisis run berikutnya",
                      config.AI_MAX_CALLS)
+            break
+        if time.time() > deadline:
+            log.info("Batas waktu AI tercapai; sisa berita dianalisis run berikutnya")
             break
         chunk = items[start:start + config.AI_BATCH_SIZE]
         listing = "\n\n".join(
@@ -89,10 +93,11 @@ def analyze_batch(items: list[dict]) -> list[dict]:
         try:
             out = _call_gemini(prompt)
         except Exception as e:
-            log.error("Analisis AI gagal: %s", e)
-            break
-        finally:
+            log.error("Analisis AI gagal untuk batch ini: %s", str(e)[:200])
             calls += 1
+            time.sleep(30)  # Gemini sedang sibuk; tunggu lalu coba batch berikutnya
+            continue
+        calls += 1
         by_idx = {int(o.get("idx", -1)): o for o in out if isinstance(o, dict)}
         for i, it in enumerate(chunk):
             if i in by_idx:
