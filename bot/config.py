@@ -16,7 +16,7 @@ MAX_AGE_HOURS = float(os.getenv("MAX_AGE_HOURS", "18"))  # abaikan berita lebih 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 GEMINI_FALLBACK_MODELS = [m.strip() for m in os.getenv(
-    "GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest,gemini-2.5-flash,gemini-2.5-flash-lite").split(",") if m.strip()]
+    "GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-flash-lite-latest").split(",") if m.strip()]
 AI_BATCH_SIZE = int(os.getenv("AI_BATCH_SIZE", "8"))      # berita per permintaan AI
 AI_MAX_CALLS = int(os.getenv("AI_MAX_CALLS", "6"))         # batas permintaan AI per run
 AI_DELAY_SEC = float(os.getenv("AI_DELAY_SEC", "7"))       # jeda antar permintaan (batas RPM)
