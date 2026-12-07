@@ -41,7 +41,7 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           MAX_NEWS_PER_RUN: ${{ inputs.max_news || vars.MAX_NEWS_PER_RUN || '25' }}
         run: python -m bot.main ${{ inputs.force && '--force' || '' }}
       - name: Simpan daftar berita yang sudah dikirim

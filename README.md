@@ -45,7 +45,7 @@ Bisa diatur lewat Settings → Variables (atau env di workflow):
 | `START_TIME_WITA` / `END_TIME_WITA` | 09:30 / 17:00 | Jendela kirim |
 | `MAX_NEWS_PER_RUN` | 25 | Maksimal berita per run |
 | `MIN_SCORE` | 50 | Skor minimum untuk dikirim |
-| `GEMINI_MODEL` | gemini-flash-latest | Ganti bila Google mengganti nama model |
+| `GEMINI_MODEL` | gemini-3.5-flash-lite | Ganti bila Google mengganti nama model |
 | `EXTRA_RSS_FEEDS` | – | Tambah sumber: `Nama|url;Nama2|url2` |
 
 - `data/holidays.json`: tanggal libur bursa. Perbarui tiap tahun dari idx.co.id.
