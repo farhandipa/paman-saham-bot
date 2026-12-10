@@ -25,7 +25,7 @@ def format_message(it: dict, indices: list[str] | None = None) -> str:
         "📰 **PAMAN SAHAM | NEWS CATALYST ALERT**",
         LINE,
         f"🏢 EMITEN: {ai['company'] or '-'}",
-        f"📊 TICKER: {ai['ticker'] or '-'}",
+        f"📊 TICKER: {ai['ticker'] or '-'}" + ("" if m or not ai['ticker'] else " (kode belum terverifikasi)"),
     ]
     if indices:
         lines.append(f"📂 INDEKS: {', '.join(indices)}")
