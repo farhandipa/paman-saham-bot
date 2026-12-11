@@ -1,5 +1,6 @@
 """Format pesan PAMAN SAHAM dan kirim lewat Discord Webhook."""
 import logging
+import re
 import time
 
 import requests
@@ -8,6 +9,25 @@ from . import config
 
 log = logging.getLogger(__name__)
 LINE = "━━━━━━━━━━━━━━━━━━━━"
+_URL = re.compile(r"(https?://|www\.)\S+|discord(app)?\.(gg|com/invite)/\S+", re.I)
+_MASKED_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+
+
+def clean(text) -> str:
+    """Teks dari berita/AI tidak tepercaya: buang link, link tersamar [teks](url),
+    dan mention (@everyone, <@id>) agar tidak bisa dipakai untuk phishing atau spam ping."""
+    t = _MASKED_LINK.sub(r"\1", str(text or ""))
+    t = _URL.sub("[link dihapus]", t)
+    t = re.sub(r"<[@#][!&]?\d+>", "", t)
+    t = t.replace("@everyone", "everyone").replace("@here", "here")
+    return t.strip()
+
+
+def _safe_link(url: str) -> str:
+    url = str(url or "").strip()
+    return url if re.match(r"^https?://[^\s<>]+$", url) else "-"
+
+
 SENT_ICON = {"POSITIVE": "🟢", "NEGATIVE": "🔴", "NEUTRAL": "🟡"}
 
 
@@ -24,8 +44,8 @@ def format_message(it: dict, indices: list[str] | None = None) -> str:
     lines = [
         "📰 **PAMAN SAHAM | NEWS CATALYST ALERT**",
         LINE,
-        f"🏢 EMITEN: {ai['company'] or '-'}",
-        f"📊 TICKER: {ai['ticker'] or '-'}" + ("" if m or not ai['ticker'] else " (kode belum terverifikasi)"),
+        f"🏢 EMITEN: {clean(ai['company']) or '-'}",
+        f"📊 TICKER: {clean(ai['ticker']) or '-'}" + ("" if m or not ai['ticker'] else " (kode belum terverifikasi)"),
     ]
     if indices:
         lines.append(f"📂 INDEKS: {', '.join(indices)}")
@@ -37,19 +57,19 @@ def format_message(it: dict, indices: list[str] | None = None) -> str:
         f"🎯 CATALYST SCORE: {ai['score']}/100",
         LINE,
         "📰 **HEADLINE**",
-        it["title"],
+        clean(it["title"]),
         "",
         "📌 **RINGKASAN BERITA**",
-        ai["summary"] or it["summary"],
+        clean(ai["summary"] or it["summary"]),
         "",
         "💡 **ANALISIS CATALYST**",
         f"• Jenis katalis: {ai['category']}",
-        f"• Potensi dampak: {ai['impact_text'] or '-'}",
+        f"• Potensi dampak: {clean(ai['impact_text']) or '-'}",
         f"• Horizon: {ai['horizon']} TERM",
         f"• Status: {ai['status']}",
     ]
     if ai.get("reason"):
-        lines.append(f"• Alasan: {ai['reason']}")
+        lines.append(f"• Alasan: {clean(ai['reason'])}")
     lines.append(LINE)
     if m:
         price = "NAIK" if m["change_pct"] > 0.1 else "TURUN" if m["change_pct"] < -0.1 else "FLAT"
@@ -64,7 +84,7 @@ def format_message(it: dict, indices: list[str] | None = None) -> str:
     else:
         lines.append("📈 **MARKET CONFIRMATION**: data tidak tersedia")
     lines += [
-        f"🔎 SUMBER BERITA: {it['media']} — <{it['link']}>",
+        f"🔎 SUMBER BERITA: {clean(it['media'])} — <{_safe_link(it['link'])}>",
         f"🕒 WAKTU PUBLIKASI: {published.strftime('%d %b %Y %H:%M')} WITA",
         "",
         "⚠ _Informasi ini merupakan analisis berita dan bukan rekomendasi investasi. Verifikasi sumber, "
@@ -81,8 +101,13 @@ def send(content: str) -> bool:
         print(content, "\n")
         return True
     for _ in range(3):
-        r = requests.post(config.DISCORD_WEBHOOK_URL, json={"content": content,
-                          "allowed_mentions": {"parse": []}}, timeout=20)
+        try:
+            r = requests.post(config.DISCORD_WEBHOOK_URL, json={"content": content,
+                              "allowed_mentions": {"parse": []}}, timeout=20)
+        except requests.RequestException as e:
+            # Jangan cetak pesan error mentah: bisa memuat URL webhook (rahasia).
+            log.error("Gagal kirim ke Discord: %s", type(e).__name__)
+            return False
         if r.status_code == 429:
             time.sleep(float(r.json().get("retry_after", 2)) + 0.5)
             continue
