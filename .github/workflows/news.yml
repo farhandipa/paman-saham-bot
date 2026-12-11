@@ -16,6 +16,10 @@ on:
   schedule:
     - cron: "*/10 1-9 * * 1-5"
 
+# Token bawaan Actions cukup baca repo (bot tidak perlu menulis apa pun ke GitHub).
+permissions:
+  contents: read
+
 concurrency:
   group: paman-saham
   cancel-in-progress: false
