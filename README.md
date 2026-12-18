@@ -45,6 +45,8 @@ Bisa diatur lewat Settings → Variables (atau env di workflow):
 | `START_TIME_WITA` / `END_TIME_WITA` | 09:30 / 17:00 | Jendela kirim |
 | `MAX_NEWS_PER_RUN` | 25 | Maksimal berita per run |
 | `MIN_SCORE` | 50 | Skor minimum untuk dikirim |
+| `JUMBO_MIN_IDR` | 1e12 | Nilai minimum (Rupiah) agar aksi korporasi/akuisisi/proyek ditandai 🚨 JUMBO dan selalu dikirim |
+| `USD_IDR` | 16500 | Kurs untuk mengonversi nilai transaksi dalam dolar |
 | `GEMINI_MODEL` | gemini-3.5-flash-lite | Ganti bila Google mengganti nama model |
 | `EXTRA_RSS_FEEDS` | – | Tambah sumber: `Nama|url;Nama2|url2` |
 

@@ -76,6 +76,14 @@ def format_message(it: dict, indices: list[str] | None = None) -> str:
     return msg[:1990]  # batas Discord 2000 karakter
 
 
+def jumbo_banner(it: dict) -> str:
+    """Baris pembuka untuk berita jumbo (ditaruh di atas pesan biasa)."""
+    from .analyze import value_text
+    ai = it["ai"]
+    return (f"🚨 **JUMBO {ai['deal_type']}: {value_text(ai)}** 🚨\n"
+            f"> _\"{ai['deal_quote'][:200]}\"_")
+
+
 def send(content: str) -> bool:
     if not config.DISCORD_WEBHOOK_URL:
         print(content, "\n")

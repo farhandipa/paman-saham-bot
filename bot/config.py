@@ -22,6 +22,15 @@ AI_MAX_CALLS = int(os.getenv("AI_MAX_CALLS", "6"))         # batas permintaan AI
 AI_TIME_BUDGET_SEC = float(os.getenv("AI_TIME_BUDGET_SEC", "330"))  # batas waktu analisis per run
 AI_DELAY_SEC = float(os.getenv("AI_DELAY_SEC", "7"))       # jeda antar permintaan (batas RPM)
 
+# Berita "jumbo": aksi korporasi, akuisisi, atau proyek/kontrak bernilai besar.
+# Selalu dikirim (paling atas, dengan tanda 🚨) walau skornya di bawah MIN_SCORE.
+# Batas nilai dalam Rupiah; nilai dalam mata uang asing dikonversi dengan kurs di bawah.
+JUMBO_MIN_IDR = float(os.getenv("JUMBO_MIN_IDR", "1e12"))  # Rp1 triliun
+USD_IDR = float(os.getenv("USD_IDR", "16500"))
+FX_TO_IDR = {"IDR": 1.0, "USD": USD_IDR, "EUR": USD_IDR * 1.08, "SGD": USD_IDR * 0.74,
+             "CNY": USD_IDR * 0.14, "JPY": USD_IDR * 0.0067, "AUD": USD_IDR * 0.65,
+             "MYR": USD_IDR * 0.22, "HKD": USD_IDR * 0.128}
+
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
 
 STATE_FILE = os.getenv("STATE_FILE", "state/sent.json")
@@ -38,6 +47,7 @@ RSS_FEEDS = [
     ("Google News: laba emiten", GN + "emiten+(laba+OR+kinerja+OR+pendapatan)+naik+when:1d"),
     ("Google News: kontrak emiten", GN + "emiten+(kontrak+baru+OR+proyek+OR+ekspansi)+when:1d"),
     ("Google News: kebijakan & komoditas", GN + "saham+(batubara+OR+nikel+OR+CPO+OR+emas+OR+regulasi)+when:1d"),
+    ("Google News: aksi jumbo", GN + "(emiten+OR+tbk)+triliun+(akuisisi+OR+merger+OR+proyek+OR+kontrak+OR+rights+issue+OR+private+placement+OR+tender+offer+OR+investasi)+when:1d"),
     ("Google News: keterbukaan BEI", GN + "keterbukaan+informasi+BEI+emiten+when:1d"),
     ("Google News: Kontan", GN + "site:kontan.co.id+saham+when:1d"),
     ("Google News: Emitennews", GN + "site:emitennews.com+when:1d"),
@@ -54,4 +64,5 @@ STOCK_KEYWORDS = [
     "saham", "emiten", "tbk", "bei", "ihsg", "dividen", "rights issue", "hmetd", "buyback",
     "stock split", "laba", "rugi", "kontrak", "akuisisi", "ipo", "obligasi", "rups",
     "pendapatan", "kinerja", "batubara", "nikel", "cpo", "investor", "private placement",
+    "merger", "tender offer", "jumbo", "triliun", "proyek",
 ]

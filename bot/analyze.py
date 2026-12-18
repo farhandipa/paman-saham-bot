@@ -1,6 +1,7 @@
 """Analisis berita dengan AI (Gemini free tier): sentimen, kategori, dampak, skor 0-100."""
 import json
 import logging
+import re
 import time
 
 import requests
@@ -31,6 +32,13 @@ Untuk setiap berita, tentukan:
 - summary: ringkasan fakta 1-2 kalimat dalam Bahasa Indonesia (angka penting wajib disebut). Jangan menambah fakta yang tidak ada.
 - impact_text: 1 kalimat potensi dampak terhadap emiten.
 - reason: 1 kalimat alasan penilaian sentimen.
+- deal_type: jenis transaksi utama bila ada: "AKSI KORPORASI" (rights issue, private placement, buyback,
+  tender offer, merger, divestasi, IPO anak usaha, dividen), "AKUISISI" (membeli perusahaan/aset/saham perusahaan lain),
+  "PROYEK" (kontrak, proyek, tender, investasi/ekspansi pabrik/capex), atau "" bila tidak ada transaksi.
+- deal_value: nilai transaksi itu sebagai ANGKA PENUH (contoh Rp2,5 triliun = 2500000000000; US$300 juta = 300000000),
+  HANYA jika angkanya tertulis jelas di berita. Jika tidak disebut, isi 0. JANGAN menebak atau memperkirakan.
+- deal_currency: mata uang deal_value: IDR, USD, EUR, SGD, CNY, JPY, AUD, MYR, atau HKD.
+- deal_quote: kutipan persis dari teks berita yang menyebut nilai tersebut (maks 20 kata), atau "".
 
 Balas HANYA JSON array, satu objek per berita, dengan field "idx" sesuai nomor berita.
 
@@ -101,9 +109,24 @@ def analyze_batch(items: list[dict]) -> list[dict]:
         by_idx = {int(o.get("idx", -1)): o for o in out if isinstance(o, dict)}
         for i, it in enumerate(chunk):
             if i in by_idx:
-                results.append(dict(it, ai=_normalize(by_idx[i])))
+                ai = _normalize(by_idx[i])
+                if ai["jumbo"] and not _quote_in_source(ai["deal_quote"], it):
+                    log.info("Tanda jumbo dibatalkan (kutipan nilai tidak ada di berita): %s", it["title"][:80])
+                    ai["jumbo"] = False
+                results.append(dict(it, ai=ai))
         time.sleep(config.AI_DELAY_SEC)
     return results
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
+
+
+def _quote_in_source(quote: str, it: dict) -> bool:
+    """Cegah nilai karangan AI: kutipan nilai harus benar-benar ada di judul/isi berita."""
+    q = _squash(quote)
+    src = _squash(" ".join([it.get("title", ""), it.get("summary", ""), it.get("body") or ""]))
+    return len(q) >= 6 and q in src
 
 
 def _normalize(o: dict) -> dict:
@@ -128,7 +151,48 @@ def _normalize(o: dict) -> dict:
         "summary": str(o.get("summary") or "").strip(),
         "impact_text": str(o.get("impact_text") or "").strip(),
         "reason": str(o.get("reason") or "").strip(),
+        **_jumbo(o),
     }
+
+
+DEAL_TYPES = {"AKSI KORPORASI", "AKUISISI", "PROYEK"}
+
+
+def _jumbo(o: dict) -> dict:
+    """Tandai berita jumbo hanya bila AI menyebut nilai transaksi yang tertulis di berita
+    dan nilainya >= config.JUMBO_MIN_IDR. Tanpa angka, tidak pernah dianggap jumbo."""
+    deal_type = str(o.get("deal_type") or "").upper().strip()
+    cur = str(o.get("deal_currency") or "IDR").upper().strip()
+    try:
+        value = float(o.get("deal_value") or 0)
+    except (TypeError, ValueError):
+        value = 0.0
+    quote = str(o.get("deal_quote") or "").strip()
+    idr = value * config.FX_TO_IDR.get(cur, 0.0)
+    jumbo = deal_type in DEAL_TYPES and bool(quote) and idr >= config.JUMBO_MIN_IDR
+    return {"deal_type": deal_type if deal_type in DEAL_TYPES else "",
+            "deal_value": value, "deal_currency": cur, "deal_idr": idr,
+            "deal_quote": quote, "jumbo": jumbo}
+
+
+def _id_num(x: float, dec: int) -> str:
+    """Format angka gaya Indonesia: 1.234,56"""
+    return f"{x:,.{dec}f}".replace(",", "_").replace(".", ",").replace("_", ".").removesuffix(",00")
+
+
+def rupiah_text(idr: float) -> str:
+    if idr >= 1e12:
+        return f"Rp{_id_num(idr / 1e12, 2)} triliun"
+    return f"Rp{_id_num(idr / 1e9, 0)} miliar"
+
+
+def value_text(ai: dict) -> str:
+    if ai["deal_currency"] == "IDR":
+        return rupiah_text(ai["deal_idr"])
+    v = ai["deal_value"]
+    orig = (f"{ai['deal_currency']} {_id_num(v / 1e9, 2)} miliar" if v >= 1e9
+            else f"{ai['deal_currency']} {_id_num(v / 1e6, 0)} juta")
+    return f"{orig} (≈{rupiah_text(ai['deal_idr'])})"
 
 
 # ---- Cadangan tanpa AI -------------------------------------------------------
@@ -153,4 +217,6 @@ def keyword_analysis(it: dict) -> dict:
     return {"relevant": True, "ticker": "", "company": "", "category": cat, "sentiment": sent,
             "impact": "HIGH" if s >= 75 else "MEDIUM" if s >= 60 else "LOW", "score": s,
             "horizon": "SHORT", "status": "UNVERIFIED", "summary": it["summary"][:300],
-            "impact_text": "Dinilai dengan kata kunci (AI tidak aktif).", "reason": ""}
+            "impact_text": "Dinilai dengan kata kunci (AI tidak aktif).", "reason": "",
+            "deal_type": "", "deal_value": 0.0, "deal_currency": "IDR", "deal_idr": 0.0,
+            "deal_quote": "", "jumbo": False}
