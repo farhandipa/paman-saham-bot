@@ -34,7 +34,8 @@ Untuk setiap berita, tentukan:
 - reason: 1 kalimat alasan penilaian sentimen.
 - deal_type: jenis transaksi utama bila ada: "AKSI KORPORASI" (rights issue, private placement, buyback,
   tender offer, merger, divestasi, IPO anak usaha, dividen), "AKUISISI" (membeli perusahaan/aset/saham perusahaan lain),
-  "PROYEK" (kontrak, proyek, tender, investasi/ekspansi pabrik/capex), atau "" bila tidak ada transaksi.
+  "PROYEK" (kontrak, proyek, tender yang dimenangkan), "EKSPANSI" (ekspansi usaha, pabrik/smelter/kapasitas baru,
+  belanja modal/capex, investasi baru, ekspansi ke pasar/wilayah baru), atau "" bila tidak ada transaksi.
 - deal_value: nilai transaksi itu sebagai ANGKA PENUH (contoh Rp2,5 triliun = 2500000000000; US$300 juta = 300000000),
   HANYA jika angkanya tertulis jelas di berita. Jika tidak disebut, isi 0. JANGAN menebak atau memperkirakan.
 - deal_currency: mata uang deal_value: IDR, USD, EUR, SGD, CNY, JPY, AUD, MYR, atau HKD.
@@ -155,7 +156,7 @@ def _normalize(o: dict) -> dict:
     }
 
 
-DEAL_TYPES = {"AKSI KORPORASI", "AKUISISI", "PROYEK"}
+DEAL_TYPES = {"AKSI KORPORASI", "AKUISISI", "PROYEK", "EKSPANSI"}
 
 
 def _jumbo(o: dict) -> dict:

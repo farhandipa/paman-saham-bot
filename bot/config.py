@@ -22,7 +22,7 @@ AI_MAX_CALLS = int(os.getenv("AI_MAX_CALLS", "6"))         # batas permintaan AI
 AI_TIME_BUDGET_SEC = float(os.getenv("AI_TIME_BUDGET_SEC", "330"))  # batas waktu analisis per run
 AI_DELAY_SEC = float(os.getenv("AI_DELAY_SEC", "7"))       # jeda antar permintaan (batas RPM)
 
-# Berita "jumbo": aksi korporasi, akuisisi, atau proyek/kontrak bernilai besar.
+# Berita "jumbo": aksi korporasi, akuisisi, proyek/kontrak, atau ekspansi bernilai besar.
 # Selalu dikirim (paling atas, dengan tanda 🚨) walau skornya di bawah MIN_SCORE.
 # Batas nilai dalam Rupiah; nilai dalam mata uang asing dikonversi dengan kurs di bawah.
 JUMBO_MIN_IDR = float(os.getenv("JUMBO_MIN_IDR", "1e12"))  # Rp1 triliun
@@ -47,7 +47,7 @@ RSS_FEEDS = [
     ("Google News: laba emiten", GN + "emiten+(laba+OR+kinerja+OR+pendapatan)+naik+when:1d"),
     ("Google News: kontrak emiten", GN + "emiten+(kontrak+baru+OR+proyek+OR+ekspansi)+when:1d"),
     ("Google News: kebijakan & komoditas", GN + "saham+(batubara+OR+nikel+OR+CPO+OR+emas+OR+regulasi)+when:1d"),
-    ("Google News: aksi jumbo", GN + "(emiten+OR+tbk)+triliun+(akuisisi+OR+merger+OR+proyek+OR+kontrak+OR+rights+issue+OR+private+placement+OR+tender+offer+OR+investasi)+when:1d"),
+    ("Google News: aksi jumbo", GN + "(emiten+OR+tbk)+triliun+(akuisisi+OR+merger+OR+proyek+OR+kontrak+OR+rights+issue+OR+private+placement+OR+tender+offer+OR+investasi+OR+ekspansi+OR+capex+OR+smelter)+when:1d"),
     ("Google News: keterbukaan BEI", GN + "keterbukaan+informasi+BEI+emiten+when:1d"),
     ("Google News: Kontan", GN + "site:kontan.co.id+saham+when:1d"),
     ("Google News: Emitennews", GN + "site:emitennews.com+when:1d"),
