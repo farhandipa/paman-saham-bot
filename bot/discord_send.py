@@ -8,7 +8,6 @@ import requests
 from . import config
 
 log = logging.getLogger(__name__)
-LINE = "━━━━━━━━━━━━━━━━━━━━"
 _URL = re.compile(r"(https?://|www\.)\S+|discord(app)?\.(gg|com/invite)/\S+", re.I)
 _MASKED_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
@@ -31,69 +30,31 @@ def _safe_link(url: str) -> str:
 SENT_ICON = {"POSITIVE": "🟢", "NEGATIVE": "🔴", "NEUTRAL": "🟡"}
 
 
-def _num(n: int) -> str:
-    for div, suf in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
-        if abs(n) >= div:
-            return f"{n / div:.2f}{suf}"
-    return str(n)
-
-
 def format_message(it: dict, indices: list[str] | None = None) -> str:
+    """Format ringkas: sekitar 8 baris per berita."""
     ai, m = it["ai"], it.get("market")
     published = it["published"].astimezone(config.WITA)
+    ticker = ai["ticker"] or "-"
+    if ai["ticker"] and not m:
+        ticker += " (belum terverifikasi)"
     lines = [
-        "📰 **PAMAN SAHAM | NEWS CATALYST ALERT**",
-        LINE,
-        f"🏢 EMITEN: {clean(ai['company']) or '-'}",
-        f"📊 TICKER: {clean(ai['ticker']) or '-'}" + ("" if m or not ai['ticker'] else " (kode belum terverifikasi)"),
+        f"{SENT_ICON[ai['sentiment']]} **{clean(ticker)}** · {clean(ai['company']) or '-'} | "
+        f"Skor **{ai['score']}**/100 · {ai['impact']}",
+        f"📰 **{clean(it['title'])}**",
+        f"📌 {clean(ai['summary'] or it['summary'])}",
+        f"💡 {ai['category']} · {ai['horizon']} TERM · {ai['status']}"
+        + (f" — {clean(ai['impact_text'])}" if ai.get("impact_text") else ""),
     ]
-    if indices:
-        lines.append(f"📂 INDEKS: {', '.join(indices)}")
-    lines += [
-        f"📅 TANGGAL: {published.strftime('%d %b %Y')}",
-        "",
-        f"{SENT_ICON[ai['sentiment']]} SENTIMEN: {ai['sentiment']}",
-        f"🔥 IMPACT: {ai['impact']}",
-        f"🎯 CATALYST SCORE: {ai['score']}/100",
-        LINE,
-        "📰 **HEADLINE**",
-        clean(it["title"]),
-        "",
-        "📌 **RINGKASAN BERITA**",
-        clean(ai["summary"] or it["summary"]),
-        "",
-        "💡 **ANALISIS CATALYST**",
-        f"• Jenis katalis: {ai['category']}",
-        f"• Potensi dampak: {clean(ai['impact_text']) or '-'}",
-        f"• Horizon: {ai['horizon']} TERM",
-        f"• Status: {ai['status']}",
-    ]
-    if ai.get("reason"):
-        lines.append(f"• Alasan: {clean(ai['reason'])}")
-    lines.append(LINE)
     if m:
-        price = "NAIK" if m["change_pct"] > 0.1 else "TURUN" if m["change_pct"] < -0.1 else "FLAT"
-        lines += [
-            f"📈 **MARKET CONFIRMATION** (data {m['date']})",
-            f"• Daily Volume: {_num(m['volume'])} lembar",
-            f"• Volume Spike: {m['spike']:.2f}x rata-rata 20 hari",
-            f"• Net Volume: {'POSITIF' if m['net_volume'] > 0 else 'NEGATIF' if m['net_volume'] < 0 else 'NETRAL'} ({_num(m['net_volume'])})",
-            f"• ADX: {m['adx']:.1f}",
-            f"• Price Reaction: {price} ({m['change_pct']:+.2f}%, close {m['close']:,.0f})",
-        ]
-    else:
-        lines.append("📈 **MARKET CONFIRMATION**: data tidak tersedia")
+        lines.append(f"📈 Harga {m['change_pct']:+.2f}% (close {m['close']:,.0f}) · "
+                     f"Vol {m['spike']:.1f}x rata² 20H · ADX {m['adx']:.0f} · data {m['date']}")
+    if indices:
+        lines.append(f"📂 {', '.join(indices)}")
     lines += [
-        f"🔎 SUMBER BERITA: {clean(it['media'])} — <{_safe_link(it['link'])}>",
-        f"🕒 WAKTU PUBLIKASI: {published.strftime('%d %b %Y %H:%M')} WITA",
-        "",
-        "⚠ _Informasi ini merupakan analisis berita dan bukan rekomendasi investasi. Verifikasi sumber, "
-        "periksa keterbukaan informasi BEI, dan perhatikan risiko pasar._",
-        "",
-        "**PAMAN SAHAM | DATA • NEWS • MARKET INTELLIGENCE**",
+        f"🔎 {clean(it['media'])} — <{_safe_link(it['link'])}> · {published.strftime('%d %b %H:%M')} WITA",
+        "-# Bukan rekomendasi investasi. Cek keterbukaan informasi BEI. · PAMAN SAHAM",
     ]
-    msg = "\n".join(lines)
-    return msg[:1990]  # batas Discord 2000 karakter
+    return "\n".join(lines)[:1990]  # batas Discord 2000 karakter
 
 
 def send(content: str) -> bool:
