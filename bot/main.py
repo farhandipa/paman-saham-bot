@@ -89,20 +89,26 @@ def run(force: bool, dry_run: bool) -> int:
     for it in analyzed:  # tandai sudah dianalisis, positif atau tidak, agar tidak dinilai ulang
         state["seen"][it["id"]] = stamp
 
-    picks = [it for it in analyzed if it["ai"]["relevant"] and it["ai"]["sentiment"] == "POSITIVE"
-             and it["ai"]["score"] >= config.MIN_SCORE]
-    picks.sort(key=lambda it: it["ai"]["score"], reverse=True)
+    # Berita jumbo (aksi korporasi/akuisisi/proyek bernilai besar) selalu dikirim, apa pun
+    # sentimennya, agar tidak terlewat. Sisanya: berita positif dengan skor cukup.
+    picks = [it for it in analyzed if it["ai"]["relevant"] and (
+        it["ai"]["jumbo"] or (it["ai"]["sentiment"] == "POSITIVE" and it["ai"]["score"] >= config.MIN_SCORE))]
+    picks.sort(key=lambda it: (it["ai"]["jumbo"], it["ai"]["score"]), reverse=True)
     picks = picks[: config.MAX_NEWS_PER_RUN]
 
     index_map = load_indices()
     sent = 0
     for it in picks:
         it["market"] = market.confirm(it["ai"]["ticker"])
-        if discord_send.send(discord_send.format_message(it, index_map.get(it["ai"]["ticker"]))):
+        msg = discord_send.format_message(it, index_map.get(it["ai"]["ticker"]))
+        if it["ai"]["jumbo"]:
+            msg = (discord_send.jumbo_banner(it) + "\n" + msg)[:1990]
+        if discord_send.send(msg):
             sent += 1
     if config.DISCORD_WEBHOOK_URL:  # tes tanpa Discord tidak menandai berita sebagai terkirim
         save_state(state)
-    log.info("Selesai: %d dianalisis, %d positif dikirim", len(analyzed), sent)
+    log.info("Selesai: %d dianalisis, %d dikirim (%d jumbo)", len(analyzed), sent,
+             sum(it["ai"]["jumbo"] for it in picks))
     return 0
 
 
